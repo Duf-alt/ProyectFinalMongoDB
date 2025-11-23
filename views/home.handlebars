@@ -1,0 +1,69 @@
+<h1>🛒 Lista de Productos</h1>
+
+<form id="productForm" style="margin-bottom:20px;">
+  <input type="text" id="title" placeholder="Título" required>
+  <input type="text" id="description" placeholder="Descripción" required>
+  <input type="text" id="code" placeholder="Código único" required>
+  <input type="number" id="price" placeholder="Precio" required>
+  <input type="text" id="category" placeholder="Categoría" required>
+  <input type="number" id="stock" placeholder="Stock" required>
+  <input type="text" id="thumbnail" placeholder="URL Imagen (opcional)">
+  <button type="submit">Agregar Producto</button>
+</form>
+
+<hr>
+
+<div id="productList" style="display:flex; flex-wrap:wrap; gap:15px;">
+  {{#each products}}
+    <div style="border:1px solid #ccc; border-radius:8px; padding:10px; width:200px; text-align:center;">
+      <img src="{{this.thumbnail}}" alt="{{this.title}}" style="width:100%; height:150px; object-fit:cover; border-radius:5px;">
+      <h3>{{this.title}}</h3>
+      <p>${{this.price}}</p>
+      <p><small>{{this.category}}</small></p>
+      <button onclick="deleteProduct('{{this._id}}')">Eliminar</button>
+    </div>
+  {{/each}}
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+  const form = document.getElementById("productForm");
+  const list = document.getElementById("productList");
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const data = {
+      title: document.getElementById("title").value.trim(),
+      description: document.getElementById("description").value.trim(),
+      code: document.getElementById("code").value.trim(),
+      price: Number(document.getElementById("price").value),
+      category: document.getElementById("category").value.trim(),
+      stock: Number(document.getElementById("stock").value),
+      thumbnail: document.getElementById("thumbnail").value.trim() || "https://via.placeholder.com/200"
+    };
+
+    socket.emit("newProduct", data);
+    form.reset();
+  });
+
+  function deleteProduct(id) {
+    socket.emit("deleteProduct", id);
+  }
+
+  socket.on("updateProducts", (products) => {
+    list.innerHTML = "";
+    products.forEach(p => {
+      const div = document.createElement("div");
+      div.style = "border:1px solid #ccc; border-radius:8px; padding:10px; width:200px; text-align:center;";
+      div.innerHTML = `
+        <img src="${p.thumbnail}" alt="${p.title}" style="width:100%; height:150px; object-fit:cover; border-radius:5px;">
+        <h3>${p.title}</h3>
+        <p>$${p.price}</p>
+        <p><small>${p.category}</small></p>
+        <button onclick="deleteProduct('${p._id}')">Eliminar</button>
+      `;
+      list.appendChild(div);
+    });
+  });
+</script>
